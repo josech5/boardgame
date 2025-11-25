@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>General Culture Quest - Virtual Board Game</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f4ff;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 5px;
+    }
+
+    #subtitle {
+      text-align: center;
+      font-size: 0.95rem;
+      margin-bottom: 20px;
+      color: #333;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 20px;
+    }
+
+    #boardWrapper {
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 0 8px rgba(0,0,0,0.15);
+      padding: 15px;
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .cell {
+      border-radius: 8px;
+      background: #dde6ff;
+      border: 1px solid #c2cff7;
+      min-height: 60px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-size: 0.8rem;
+      position: relative;
+    }
+
+    .cell span.index {
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+
+    .token {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid #222;
+      background: #ffde59;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: bold;
+      font-size: 0.8rem;
+      box-shadow: 0 0 4px rgba(0,0,0,0.4);
+    }
+
+    #statusPanel {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      background: #f5f8ff;
+      border-radius: 8px;
+      padding: 10px;
+      border: 1px solid #c6d3ff;
+    }
+
+    #controls {
+      margin-top: 10px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      background: #4c6fff;
+      color: white;
+      transition: background 0.2s;
+    }
+
+    button:hover {
+      background: #3e5adb;
+    }
+
+    button:disabled {
+      background: #a3afd9;
+      cursor: not-allowed;
+    }
+
+    #sidePanel {
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 0 8px rgba(0,0,0,0.15);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #instructions {
+      font-size: 0.85rem;
+      background: #f9fbff;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #e1e6ff;
+    }
+
+    #questionArea {
+      background: #f9fbff;
+      border-radius: 8px;
+      border: 1px solid #e1e6ff;
+      padding: 10px;
+    }
+
+    #questionText {
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    .answers {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .answers button {
+      width: 100%;
+      text-align: left;
+      font-weight: normal;
+      font-size: 0.9rem;
+    }
+
+    #feedback {
+      margin-top: 8px;
+      font-size: 0.9rem;
+      min-height: 20px;
+    }
+
+    #scoreInfo {
+      font-size: 0.9rem;
+      margin-top: 6px;
+    }
+
+    #log {
+      font-size: 0.8rem;
+      max-height: 160px;
+      overflow-y: auto;
+      border-radius: 8px;
+      border: 1px dashed #c0c0ff;
+      padding: 6px;
+      background: #fafbff;
+    }
+
+    .log-entry {
+      margin-bottom: 4px;
+    }
+
+    @media (max-width: 800px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>General Culture Quest</h1>
+  <div id="subtitle">
+    A cozy virtual board game to test your mind with indisputable facts, <br>
+    from simple trivia to slightly highbrow questions.
+  </div>
+
+  <div class="container">
+    <div id="boardWrapper">
+      <div id="board"></div>
+
+      <div id="statusPanel">
+        <div><strong>Token position:</strong> <span id="positionDisplay">1</span> / 20</div>
+        <div><strong>Last cube roll:</strong> <span id="rollDisplay">–</span></div>
+        <div id="scoreInfo">
+          <strong>Score:</strong> <span id="score">0</span> correct answers<br>
+          <strong>Questions answered:</strong> <span id="answeredCount">0</span> / <span id="totalQuestions">0</span>
+        </div>
+
+        <div id="controls">
+          <button id="rollBtn">Roll the Cube 🎲</button>
+          <button id="resetBtn">Reset Game</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="sidePanel">
+      <div id="instructions">
+        <p>
+          Welcome, wise and eager player! Move your token from 1 to 20.
+          Each roll of the cube moves you forward and summons a question.
+        </p>
+        <p>
+          Answer correctly and your progress is blameless and superb.
+          Answer wrong and a tiny misfortune may push you back.
+        </p>
+        <p>
+          Try not to be arrogant or aggressive when you win,
+          and don’t fall into deceptive hearsay or jealous
+          madness if you lose — it’s just a game, not a turbulent trial.
+        </p>
+        <p>
+          If a question feels crazy or vague, take a deep breath and trust your
+          perception. Even leading experts sometimes misread clues or
+          misconceive easy facts at noon when their mind is idle.
+        </p>
+        <p>
+          Any really awful guess can be thrown into the mental garbage can.
+          Keep going, stay neutral and mischievous in a good way, and enjoy
+          some extra fun with general culture!
+        </p>
+      </div>
+
+      <div id="questionArea">
+        <div id="questionText">Roll the cube to get your first question.</div>
+        <div class="answers" id="answersContainer"></div>
+        <div id="feedback"></div>
+      </div>
+
+      <div id="log"></div>
+    </div>
+  </div>
+
+  <script>
+    // --- Game data: at least 20 general culture questions ---
+    const questions = [
+      {
+        q: "Which planet in our Solar System is known as the Red Planet?",
+        options: ["Venus", "Mars", "Jupiter", "Mercury"],
+        correct: 1
+      },
+      {
+        q: "Which ocean is the largest on Earth?",
+        options: ["Atlantic Ocean", "Indian Ocean", "Pacific Ocean", "Arctic Ocean"],
+        correct: 2
+      },
+      {
+        q: "Which country is home to the ancient city of Machu Picchu?",
+        options: ["Mexico", "Peru", "Brazil", "Chile"],
+        correct: 1
+      },
+      {
+        q: "Who painted the famous artwork 'Mona Lisa'?",
+        options: ["Vincent van Gogh", "Pablo Picasso", "Leonardo da Vinci", "Claude Monet"],
+        correct: 2
+      },
+      {
+        q: "Which element has the chemical symbol 'O'?",
+        options: ["Gold", "Oxygen", "Osmium", "Iron"],
+        correct: 1
+      },
+      {
+        q: "Which language has the most native speakers worldwide?",
+        options: ["English", "Spanish", "Mandarin Chinese", "Hindi"],
+        correct: 2
+      },
+      {
+        q: "Which continent is the Sahara Desert located on?",
+        options: ["Asia", "Africa", "Australia", "South America"],
+        correct: 1
+      },
+      {
+        q: "Who is the author of the play 'Romeo and Juliet'?",
+        options: ["William Shakespeare", "Charles Dickens", "Jane Austen", "Mark Twain"],
+        correct: 0
+      },
+      {
+        q: "Which instrument is <em>chiefly</em> associated with classical piano concerts?",
+        options: ["Guitar", "Piano", "Violin", "Trumpet"],
+        correct: 1
+      },
+      {
+        q: "In which city is the Eiffel Tower located?",
+        options: ["London", "Madrid", "Rome", "Paris"],
+        correct: 3
+      },
+      {
+        q: "Which gas do plants mainly absorb from the air?",
+        options: ["Nitrogen", "Oxygen", "Carbon dioxide", "Helium"],
+        correct: 2
+      },
+      {
+        q: "Which scientist proposed the theory of relativity?",
+        options: ["Isaac Newton", "Albert Einstein", "Galileo Galilei", "Marie Curie"],
+        correct: 1
+      },
+      {
+        q: "Which country is famous for the Great Barrier Reef?",
+        options: ["USA", "Australia", "South Africa", "Japan"],
+        correct: 1
+      },
+      {
+        q: "What is the capital city of Japan?",
+        options: ["Seoul", "Tokyo", "Beijing", "Bangkok"],
+        correct: 1
+      },
+      {
+        q: "Which famous structure was built in India as a mausoleum for a beloved wife?",
+        options: ["Taj Mahal", "Angkor Wat", "Petra", "Colosseum"],
+        correct: 0
+      },
+      {
+        q: "Which scientist is noted for the laws of motion and universal gravitation?",
+        options: ["Nikola Tesla", "Charles Darwin", "Isaac Newton", "Albert Einstein"],
+        correct: 2
+      },
+      {
+        q: "Which continent is the most isolated and cold, covered mostly in ice?",
+        options: ["Antarctica", "Europe", "North America", "Africa"],
+        correct: 0
+      },
+      {
+        q: "Which art movement is associated with artists like Monet and Renoir?",
+        options: ["Surrealism", "Cubism", "Impressionism", "Baroque"],
+        correct: 2
+      },
+      {
+        q: "What is the largest mammal in the world?",
+        options: ["African elephant", "Blue whale", "Giraffe", "Hippopotamus"],
+        correct: 1
+      },
+      {
+        q: "Which country gave the world the ancient Olympic Games?",
+        options: ["Italy", "Greece", "France", "Germany"],
+        correct: 1
+      },
+      {
+        q: "Which scientist is famous for the theory of evolution by natural selection?",
+        options: ["Gregor Mendel", "Charles Darwin", "Louis Pasteur", "Niels Bohr"],
+        correct: 1
+      },
+      {
+        q: "Which river is commonly considered the longest in the world?",
+        options: ["Amazon River", "Nile River", "Yangtze River", "Mississippi River"],
+        correct: 1
+      }
+    ];
+
+    // vocab words integrated into messages:
+    // blameless, crazy, noted, madness, arrogant, awful, accurate, cozy, perception,
+    // immediate, understandable, indisputable, highbrow, cube, eager, wise, neutral,
+    // mischievous, turbulent, isolated, fortunate, superb, leading, aggressive, noon,
+    // misfortune, deceptive, jealous, wrong, extra, garbage can
+
+    // --- Game state ---
+    const totalCells = 20;
+    let position = 1;
+    let usedQuestionIndices = [];
+    let currentQuestionIndex = null;
+    let waitingForAnswer = false;
+    let score = 0;
+
+    // DOM references
+    const boardEl = document.getElementById("board");
+    const positionDisplay = document.getElementById("positionDisplay");
+    const rollDisplay = document.getElementById("rollDisplay");
+    const questionTextEl = document.getElementById("questionText");
+    const answersContainer = document.getElementById("answersContainer");
+    const feedbackEl = document.getElementById("feedback");
+    const rollBtn = document.getElementById("rollBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const scoreEl = document.getElementById("score");
+    const answeredCountEl = document.getElementById("answeredCount");
+    const totalQuestionsEl = document.getElementById("totalQuestions");
+    const logEl = document.getElementById("log");
+
+    // --- Initialize board ---
+    function createBoard() {
+      boardEl.innerHTML = "";
+      for (let i = 1; i <= totalCells; i++) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        const indexSpan = document.createElement("span");
+        indexSpan.className = "index";
+        indexSpan.textContent = i;
+        cell.appendChild(indexSpan);
+
+        if (i === 20) {
+          const goal = document.createElement("span");
+          goal.style.fontSize = "0.7rem";
+          goal.textContent = "Goal";
+          cell.appendChild(goal);
+        }
+
+        boardEl.appendChild(cell);
+      }
+      renderToken();
+    }
+
+    function renderToken() {
+      // remove old tokens
+      document.querySelectorAll(".token").forEach(t => t.remove());
+
+      const cells = document.querySelectorAll(".cell");
+      const targetCell = cells[position - 1];
+
+      const token = document.createElement("div");
+      token.className = "token";
+      token.textContent = "P";
+      targetCell.appendChild(token);
+
+      positionDisplay.textContent = position;
+    }
+
+    function log(message) {
+      const entry = document.createElement("div");
+      entry.className = "log-entry";
+      entry.textContent = message;
+      logEl.prepend(entry);
+    }
+
+    function getRandomUnusedQuestionIndex() {
+      if (usedQuestionIndices.length === questions.length) {
+        return null; // all used
+      }
+      let idx;
+      do {
+        idx = Math.floor(Math.random() * questions.length);
+      } while (usedQuestionIndices.includes(idx));
+      return idx;
+    }
+
+    function showQuestion() {
+      currentQuestionIndex = getRandomUnusedQuestionIndex();
+      if (currentQuestionIndex === null) {
+        questionTextEl.innerHTML =
+          "All questions have been asked. You can still reach the goal, but no extra questions will appear.";
+        answersContainer.innerHTML = "";
+        feedbackEl.textContent = "";
+        waitingForAnswer = false;
+        return;
+      }
+
+      const qObj = questions[currentQuestionIndex];
+      questionTextEl.innerHTML = qObj.q;
+      answersContainer.innerHTML = "";
+      feedbackEl.textContent = "";
+
+      qObj.options.forEach((opt, index) => {
+        const btn = document.createElement("button");
+        btn.textContent = opt;
+        btn.addEventListener("click", () => checkAnswer(index));
+        answersContainer.appendChild(btn);
+      });
+
+      waitingForAnswer = true;
+    }
+
+    function checkAnswer(selectedIndex) {
+      if (currentQuestionIndex === null || !waitingForAnswer) return;
+
+      const qObj = questions[currentQuestionIndex];
+      const isCorrect = selectedIndex === qObj.correct;
+
+      usedQuestionIndices.push(currentQuestionIndex);
+      answeredCountEl.textContent = usedQuestionIndices.length;
+
+      if (isCorrect) {
+        score++;
+        scoreEl.textContent = score;
+        feedbackEl.innerHTML =
+          "Superb! That answer is accurate, understandable and blameless. " +
+          "Your wise perception just avoided an awful misfortune.";
+        log("Correct answer for question " + (usedQuestionIndices.length) + ".");
+      } else {
+        // small penalty: move back 1 step if possible
+        if (position > 1) {
+          position -= 1;
+          renderToken();
+        }
+        feedbackEl.innerHTML =
+          "Wrong! A tiny deceptive trap got you. " +
+          "This small misfortune moves you back 1 cell — but don't dally in misery.";
+        log("Wrong answer. The player was moved back to cell " + position + ".");
+      }
+
+      waitingForAnswer = false;
+      // Disable answer buttons until next roll
+      Array.from(answersContainer.querySelectorAll("button")).forEach(b => (b.disabled = true));
+
+      if (position === totalCells) {
+        endGameMessage();
+      }
+    }
+
+    function endGameMessage() {
+      questionTextEl.innerHTML =
+        "You reached cell 20! Your journey through this cozy yet sometimes " +
+        "turbulent board is complete. Your extra reward is the joy of learning.";
+      answersContainer.innerHTML = "";
+      feedbackEl.innerHTML =
+        "It’s indisputable that you accomplished something fun. Even in an isolated, remoted corner of the world, " +
+        "your mind is no idle mannequin – it’s full of general culture now!";
+      rollBtn.disabled = true;
+      log("Game finished. Final score: " + score + ".");
+    }
+
+    function rollCube() {
+      if (waitingForAnswer) {
+        feedbackEl.textContent =
+          "Please answer the current question before rolling again.";
+        return;
+      }
+
+      if (position === totalCells) {
+        feedbackEl.textContent =
+          "The game is already finished. Press Reset if you want to play again.";
+        return;
+      }
+
+      const roll = Math.floor(Math.random() * 6) + 1;
+      rollDisplay.textContent = roll;
+
+      let previousPosition = position;
+      position += roll;
+      if (position > totalCells) position = totalCells;
+
+      renderToken();
+
+      // Some flavorful text using vocab words
+      let movementComment = "";
+      if (roll === 6) {
+        movementComment =
+          "Crazy high roll! That’s a fortunate jump, not some aggressive move from a defective cube.";
+      } else if (roll === 1) {
+        movementComment =
+          "A tiny step… but even at noon a single step can be well timed in a long crusade to the goal.";
+      } else {
+        movementComment =
+          "Nice move. Your path from " + previousPosition + " to " + position +
+          " is accurate and neutral, with no madness or jealousy involved.";
+      }
+
+      log("Rolled a " + roll + ". " + movementComment);
+
+      // Immediately show a new question if there are any left
+      showQuestion();
+    }
+
+    function resetGame() {
+      position = 1;
+      usedQuestionIndices = [];
+      currentQuestionIndex = null;
+      waitingForAnswer = false;
+      score = 0;
+
+      scoreEl.textContent = "0";
+      answeredCountEl.textContent = "0";
+      totalQuestionsEl.textContent = questions.length.toString();
+      rollDisplay.textContent = "–";
+      rollBtn.disabled = false;
+      feedbackEl.textContent = "";
+      questionTextEl.innerHTML =
+        "Game reset. Roll the cube to receive a fresh question. " +
+        "Remember: throw any awful guesses into the mental garbage can!";
+      answersContainer.innerHTML = "";
+      log("Game has been reset.");
+
+      createBoard();
+    }
+
+    // --- Initialize on load ---
+    window.addEventListener("DOMContentLoaded", () => {
+      totalQuestionsEl.textContent = questions.length.toString();
+      createBoard();
+      resetGame(); // ensures state is clear
+
+      rollBtn.addEventListener("click", rollCube);
+      resetBtn.addEventListener("click", resetGame);
+    });
+  </script>
+</body>
+</html>
+```
